@@ -1,700 +1,414 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Word Spacer</title>
-
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Class Code → Name Resolver</title>
 <style>
-    * {
-        box-sizing: border-box;
-    }
-
-    body {
-        margin: 0;
-        font-family: Arial, Helvetica, sans-serif;
-        background: #f4f6f8;
-        color: #222;
-    }
-
-    .container {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 30px 20px;
-    }
-
-    h1 {
-        margin-bottom: 5px;
-    }
-
-    .subtitle {
-        color: #666;
-        margin-top: 0;
-        margin-bottom: 25px;
-    }
-
-    .grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-    }
-
-    .panel {
-        background: white;
-        border-radius: 10px;
-        padding: 20px;
-        box-shadow: 0 2px 8px rgba(0,0,0,.08);
-    }
-
-    label {
-        display: block;
-        font-weight: bold;
-        margin-bottom: 8px;
-    }
-
-    textarea {
-        width: 100%;
-        min-height: 350px;
-        resize: vertical;
-        padding: 14px;
-        border: 1px solid #ccc;
-        border-radius: 6px;
-        font-family: inherit;
-        font-size: 16px;
-        line-height: 1.6;
-    }
-
-    textarea:focus {
-        outline: none;
-        border-color: #666;
-    }
-
-    .controls {
-        margin-top: 15px;
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    button {
-        border: none;
-        border-radius: 6px;
-        padding: 10px 16px;
-        font-size: 14px;
-        cursor: pointer;
-        background: #333;
-        color: white;
-    }
-
-    button:hover {
-        background: #111;
-    }
-
-    button.secondary {
-        background: #777;
-    }
-
-    button.secondary:hover {
-        background: #555;
-    }
-
-    .stats {
-        margin-top: 15px;
-        padding: 12px;
-        background: #f1f3f5;
-        border-radius: 6px;
-        font-size: 14px;
-    }
-
-    .changes {
-        margin-top: 20px;
-    }
-
-    .change {
-        padding: 10px;
-        margin-bottom: 8px;
-        background: #f8f8f8;
-        border-left: 4px solid #555;
-        border-radius: 4px;
-        font-family: monospace;
-    }
-
-    .old {
-        color: #a00;
-    }
-
-    .new {
-        color: #070;
-        font-weight: bold;
-    }
-
-    .settings {
-        margin-top: 20px;
-        padding: 15px;
-        background: white;
-        border-radius: 8px;
-        box-shadow: 0 2px 8px rgba(0,0,0,.06);
-    }
-
-    .setting {
-        margin-bottom: 12px;
-    }
-
-    .setting:last-child {
-        margin-bottom: 0;
-    }
-
-    input[type="number"] {
-        width: 80px;
-        padding: 7px;
-        border: 1px solid #ccc;
-        border-radius: 5px;
-    }
-
-    input[type="checkbox"] {
-        margin-right: 8px;
-    }
-
-    @media (max-width: 800px) {
-        .grid {
-            grid-template-columns: 1fr;
-        }
-    }
+:root{
+  --bg:#0e1120; --card:#151a2e; --card2:#1b2140; --border:#2a3052; --inset:#10142a;
+  --text:#e9ecf6; --muted:#8f97b8; --accent:#6d8bff; --accent-2:#4f6ef7;
+  --ok:#3ddc97; --warn:#ffb454; --bad:#ff6b81;
+  --mono:'Cascadia Code','JetBrains Mono',Consolas,'Courier New',monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background-color:var(--bg);
+  background-image:radial-gradient(900px 480px at 85% -10%,rgba(109,139,255,.14),transparent 60%),
+                   radial-gradient(700px 420px at -10% 30%,rgba(61,220,151,.07),transparent 60%);
+  color:var(--text);
+  font:15px/1.5 'Segoe UI',system-ui,-apple-system,sans-serif;
+  min-height:100vh;padding:30px 20px 70px;
+}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{margin:0;font-size:26px;letter-spacing:.2px}
+h1 .ar{color:var(--accent)}
+.sub{margin:8px 0 0;color:var(--muted);max-width:680px;font-size:13.5px;line-height:1.55}
+.sub code{font-family:var(--mono);font-size:12px;background:var(--card2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;color:#aab9ff}
+.btn{cursor:pointer;border:1px solid var(--border);background:var(--card2);color:var(--text);border-radius:10px;padding:9px 16px;font-size:14px;transition:.15s}
+.btn:hover{border-color:var(--accent);color:#fff}
+.btn-primary{background:linear-gradient(180deg,var(--accent),var(--accent-2));border:none;color:#fff;font-weight:600;padding:13px 30px;font-size:15px;box-shadow:0 6px 22px rgba(79,110,247,.35)}
+.btn-primary:hover{filter:brightness(1.12);color:#fff}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;filter:none;box-shadow:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.card h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:9px}
+.card h2 .step{background:var(--card2);border:1px solid var(--border);color:var(--accent);border-radius:7px;padding:1px 9px;font-size:12px;font-family:var(--mono)}
+.hint{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+textarea{width:100%;min-height:185px;resize:vertical;background:var(--inset);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:12px;line-height:1.6;outline:none}
+textarea:focus{border-color:var(--accent)}
+.panel{margin-top:12px;background:var(--inset);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:8px;gap:8px}
+.panel-head b{color:#aab9ff;font-family:var(--mono)}
+.row{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:7px;font-size:13.5px}
+.row:hover{background:rgba(109,139,255,.08)}
+.row .rm{margin-left:auto;cursor:pointer;color:var(--muted);border:none;background:none;font-size:15px;line-height:1;padding:2px 6px;border-radius:5px}
+.row .rm:hover{color:var(--bad);background:rgba(255,107,129,.12)}
+.badge{font-family:var(--mono);font-size:12px;background:rgba(109,139,255,.14);color:#aab9ff;border:1px solid rgba(109,139,255,.35);border-radius:6px;padding:1px 7px;white-space:nowrap}
+.row .name{overflow-wrap:anywhere}
+.empty{color:var(--muted);font-size:12.5px;font-style:italic;padding:4px 2px}
+.addline{display:flex;gap:6px;margin-top:8px}
+.addline input{flex:1;background:#0d1126;border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:6px 9px;outline:none;min-width:0}
+.addline input:focus{border-color:var(--accent)}
+.addline button{cursor:pointer;border:1px solid var(--border);background:var(--card2);color:var(--text);border-radius:8px;padding:6px 12px;font-size:12.5px}
+.addline button:hover{border-color:var(--accent)}
+.actionbar{display:flex;justify-content:center;align-items:center;gap:14px;margin:28px 0 20px}
+.result{margin-top:4px}
+.result .panel-head .sum b{color:var(--ok)}
+.result .panel-head .sum b.miss{color:var(--bad)}
+.result .row .idx{font-family:var(--mono);font-size:11px;color:var(--muted);width:20px;text-align:right;flex:none}
+.result .row.missing .name{color:var(--bad)}
+.result .row.found .name{color:var(--text)}
+.result .row.found .name::before{content:'✓ ';color:var(--ok);font-size:12px}
+.result .row.missing .name::before{content:'⚠ ';font-size:12px}
+footer{margin-top:30px;color:var(--muted);font-size:12.5px;line-height:1.7;max-width:860px}
+footer code{font-family:var(--mono);font-size:11.5px;background:var(--card2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;color:#aab9ff}
+[hidden]{display:none}
 </style>
 </head>
-
 <body>
-
-<div class="container">
-
-    <h1>Word Spacer</h1>
-    <p class="subtitle">
-        Detect words that have been accidentally packed together and insert missing spaces.
-    </p>
-
-    <div class="grid">
-
-        <div class="panel">
-            <label for="inputText">Original Text</label>
-
-            <textarea
-                id="inputText"
-                placeholder="Paste text here...
-
-Example:
-Thisisatestofwordstogether.
-Thequickbrownfoxjumpsoverthelazydog."
-            ></textarea>
-
-            <div class="controls">
-                <button onclick="processText()">Fix Text</button>
-                <button class="secondary" onclick="clearAll()">Clear</button>
-                <button class="secondary" onclick="loadExample()">Example</button>
-            </div>
-        </div>
-
-        <div class="panel">
-
-            <label for="outputText">Corrected Text</label>
-
-            <textarea
-                id="outputText"
-                readonly
-                placeholder="Corrected text will appear here..."
-            ></textarea>
-
-            <div class="controls">
-                <button onclick="copyOutput()">Copy Result</button>
-            </div>
-
-            <div class="stats">
-                <strong>Changes:</strong>
-                <span id="changeCount">0</span>
-                <br>
-                <strong>Words processed:</strong>
-                <span id="wordCount">0</span>
-            </div>
-
-        </div>
-
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Class Code <span class="ar">→</span> Name Resolver</h1>
+      <p class="sub">
+        Paste a text-based curriculum on the left — everything that is not a college class
+        (code + name, e.g. <code>RHET 1302 Professional andd Techincal Communication</code>) is removed.
+        Paste codes on the right — everything that is not a class code
+        (e.g. <code>MATH 2413</code>) is removed. Then hit <b>Return Names</b>.
+      </p>
     </div>
+    <button class="btn" id="btn-example">Load Example</button>
+  </header>
 
-    <div class="settings">
+  <div class="grid">
+    <section class="card">
+      <h2><span class="step">1</span> College Class Curriculum</h2>
+      <p class="hint">Paste the raw curriculum text. Only lines containing a class code + name are kept; all other text is removed.</p>
+      <textarea id="cur" placeholder="Paste your curriculum here, e.g.:
 
-        <div class="setting">
-            <label>
-                <input type="checkbox" id="preserveCase" checked>
-                Preserve capitalization
-            </label>
+RHET 1302 Professional andd Techincal Communication
+ENGL 1301 Composition I
+MATH 2413 Calculus III
+(office hours, notes, etc. are ignored)"></textarea>
+      <div class="panel">
+        <div class="panel-head"><span>Parsed classes (non-class text removed)</span><span><b id="cur-count">0</b> recognized</span></div>
+        <div id="cur-list"></div>
+        <div class="addline">
+          <input id="cur-add" placeholder="Add manually, e.g. MATH 2413 Calculus III" />
+          <button id="cur-add-btn">Add</button>
         </div>
+      </div>
+    </section>
 
-        <div class="setting">
-            <label>
-                Minimum word length:
-                <input
-                    type="number"
-                    id="minWordLength"
-                    value="2"
-                    min="1"
-                    max="10"
-                >
-            </label>
+    <section class="card">
+      <h2><span class="step">2</span> List of Class Codes</h2>
+      <p class="hint">Paste a list of class codes. Only code-shaped tokens like <code>MATH 2413</code> are extracted; everything else is removed.</p>
+      <textarea id="codes" placeholder="Paste class codes here, e.g.:
+
+MATH 2413
+ENGL 1301
+RHET 1302
+(any extra words are ignored)"></textarea>
+      <div class="panel">
+        <div class="panel-head"><span>Parsed codes (non-code text removed)</span><span><b id="code-count">0</b> recognized</span></div>
+        <div id="code-list"></div>
+        <div class="addline">
+          <input id="code-add" placeholder="Add manually, e.g. CHEM 1412" />
+          <button id="code-add-btn">Add</button>
         </div>
+      </div>
+    </section>
+  </div>
 
+  <div class="actionbar">
+    <button class="btn btn-primary" id="btn-return" disabled>⏎ Return Names</button>
+  </div>
+
+  <section class="card result" id="result" hidden>
+    <h2><span class="step">⏎</span> Names for every item in the Class Code list</h2>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="sum" id="sum"></span>
+        <button class="btn" id="copy" style="padding:4px 12px;font-size:12px" disabled>Copy</button>
+      </div>
+      <div id="result-list"></div>
     </div>
+  </section>
 
-    <div class="panel changes">
-
-        <h2>Detected Changes</h2>
-
-        <div id="changesList">
-            No changes detected.
-        </div>
-
-    </div>
-
+  <footer>
+    <b>How it works</b> — A curriculum line is recognized when it contains a code pattern like
+    <code>CODE 1234</code> (3–5 letters, 3–4 digits, optional letter) followed by a name
+    (e.g. <code>RHET 1302 Professional andd Techincal Communication</code>); all other lines are removed.
+    In the Class Codes box, every <code>CODE 1234</code>-style token is extracted and everything else is removed —
+    click <b>×</b> on any chip to drop a false positive, or add entries manually.
+    <b>Return Names</b> then matches every code in the list against the curriculum and returns each class's name.
+  </footer>
 </div>
 
 <script>
+'use strict';
+const $ = id => document.getElementById(id);
 
-/*
-=========================================================
-    WORD LIST
-=========================================================
+const CUR_RE  = /\b([A-Z]{3,5})[ \t\u00a0\-]?(\d{3,4}[A-Z]?)(?![A-Za-z0-9])/g;
+const CODE_RE = /\b([A-Za-z]{3,5})[ \t\u00a0\-]?(\d{3,4}[A-Za-z]?)(?![A-Za-z0-9])/g;
+const STOP_TAIL = new Set(('to in of and the for with before after from into onto upon out off by at on or as is are a an be been ' +
+  'being must should will can may take took takes have has had you they he she it its this that all each every other such more ' +
+  'most some any no not but so if then than when while where which who whom whose what how why do does did done were was am we ' +
+  'us our their his her your my me him them these those there here once only own same too very just now also well back both ' +
+  'further since till until within without about against between through during above below up down again').split(' '));
 
-A practical built-in dictionary.
-
-For a larger application this could be replaced with:
-    - a much larger dictionary
-    - a Hunspell dictionary
-    - a language model
-    - an external API
-
-The application is intentionally standalone.
-*/
-
-const WORDS = new Set(`
-a able about above accept across act action actually add after again against age ago air all allow almost along already also always am among an and animal another answer any anyone anything appear apply are area around as ask at away back bad be because become been before began begin behind being believe below between big book both boy bring brought build business but buy by call called came can cannot car care carry case change child children city class clear close come common company complete could country course cut day did different do does done down during each early earth east easy eat end enough even ever every example eye face fact family far fast father few find first five follow for form found four from full game gave general get girl give go good got great group grow had half hand happen hard has have he head hear help her here high him his history home hope house how however human idea if important in in fact into is it its itself job just keep kind know land large last late later laugh law lead learn least leave left less let life light like likely line little live long look lot love low made make man many may me mean men might mile mind minute miss more morning most mother move much must my name near need never new next night no not nothing now number of off often old on once one only open or other our out over own page part people per person place plan play point possible power present problem put question quick quite read real really right room run said same saw say school second see seem seen several she should show side since small so some something sometimes soon sound south space speak special start state stay still story such take taken talk than thank that the their them then there these they thing think third this those though three through time to today together too took top toward town tree try two under until up us use used very want was water way we well went were what when where which while who whole why will with without woman word work world would write year yes yet you your yours
-`.trim().split(/\s+/));
-
-
-/*
-=========================================================
-    ADDITIONAL COMMON WORDS
-=========================================================
-*/
-
-const EXTRA_WORDS = `
-the quick brown fox jumps over lazy dog
-test testing text word words together
-hello world sample example sentence sentences
-javascript html css application computer engineering
-design development software hardware technology
-student students teacher teachers classroom education
-measurement measurements random statistics correct incorrect
-input output result results information data
-thisis atest wordstogether
-`;
-
-EXTRA_WORDS.trim()
-    .split(/\s+/)
-    .forEach(word => WORDS.add(word.toLowerCase()));
-
-
-/*
-=========================================================
-    DICTIONARY LOOKUP
-=========================================================
-*/
-
-function isWord(word) {
-    return WORDS.has(word.toLowerCase());
+function cleanName(s){
+  s = s.replace(/\s*\([^)]*(?:credit|hr|hour)[^)]*\)\s*$/i, '');
+  s = s.replace(/^[\s\-–—:;·|>.]+/, '');
+  s = s.replace(/[\-–—:;.]+$/, '');
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
+function nameLooksReal(s){
+  const words = s.split(' ');
+  if (words.length >= 2){
+    const last = words[words.length - 1].toLowerCase().replace(/[^a-z]/g, '');
+    if (last && STOP_TAIL.has(last)) return false;
+    return true;
+  }
+  if (words.length === 1){
+    const letters = words[0].replace(/[^a-z]/g, '');
+    return letters.length >= 8 && !STOP_TAIL.has(words[0].toLowerCase());
+  }
+  return false;
+}
+function parseCurriculum(text){
+  const entries = [], known = new Set(), seen = new Set();
+  for (const raw of text.split(/\r?\n/)){
+    const line = raw.replace(/^\s*(?:[-*\u2022]|\d{1,3}[.)])\s+/, '').replace(/^\s+/, '');
+    if (!line.trim()) continue;
+    const matches = [];
+    let m;
+    CUR_RE.lastIndex = 0;
+    while ((m = CUR_RE.exec(line))) matches.push({ code: m[1] + ' ' + m[2], start: m.index, end: CUR_RE.lastIndex });
+    if (!matches.length) continue;
+    for (let i = 0; i < matches.length; i++){
+      const endIdx = (i + 1 < matches.length) ? matches[i + 1].start : line.length;
+      const name = cleanName(line.slice(matches[i].end, endIdx));
+      known.add(matches[i].code);
+      if (name && nameLooksReal(name) && !seen.has(matches[i].code)){
+        seen.add(matches[i].code);
+        entries.push({ code: matches[i].code, name });
+      }
+    }
+  }
+  return { entries, known };
+}
+function normCode(letters, num){ return (letters + ' ' + num).toUpperCase(); }
+function parseCodes(text){
+  const out = [], seen = new Set();
+  let m;
+  CODE_RE.lastIndex = 0;
+  while ((m = CODE_RE.exec(text))){
+    const code = normCode(m[1], m[2]);
+    if (!seen.has(code)){ seen.add(code); out.push(code); }
+  }
+  return out;
 }
 
+const state = { curRemoved: new Set(), curAdded: [], codeRemoved: new Set(), codeAdded: [] };
+const ekey = e => (e.code || '') + '||' + (e.name || '');
 
-/*
-=========================================================
-    FIND BEST SEGMENTATION
-=========================================================
+function currentEntries(){
+  const { entries } = parseCurriculum($('cur').value);
+  const out = entries.filter(e => !state.curRemoved.has(ekey(e)));
+  for (const a of state.curAdded) if (!out.find(e => e.code === a.code && e.name === a.name)) out.push(a);
+  return out;
+}
+function currentCodes(){
+  const out = parseCodes($('codes').value).filter(c => !state.codeRemoved.has(c));
+  for (const a of state.codeAdded) if (!out.includes(a)) out.push(a);
+  return out;
+}
 
-Uses dynamic programming.
-
-Example:
-
-    thisisatest
-
-Possible:
-    this is a test
-    this is at est
-    thi sis a test
-
-The algorithm scores known words and favors
-longer/common-looking words.
-*/
-
-function segmentWord(text, minLength = 2) {
-
-    const original = text;
-    const lower = text.toLowerCase();
-
-    if (lower.length < minLength * 2) {
-        return original;
-    }
-
-    const n = lower.length;
-
-    const best = new Array(n + 1).fill(null);
-
-    best[0] = {
-        score: 0,
-        parts: []
+function renderEntries(){
+  const out = currentEntries();
+  $('cur-count').textContent = out.length;
+  const el = $('cur-list');
+  el.innerHTML = '';
+  if (!out.length){
+    el.innerHTML = '<div class="empty">No class entries recognized yet — paste a curriculum above.</div>';
+    return;
+  }
+  for (const e of out){
+    const r = document.createElement('div'); r.className = 'row';
+    if (e.code){ const b = document.createElement('span'); b.className = 'badge'; b.textContent = e.code; r.append(b); }
+    const n = document.createElement('span'); n.className = 'name'; n.textContent = e.name || '(no name)'; r.append(n);
+    const x = document.createElement('button'); x.className = 'rm'; x.title = 'Remove this entry'; x.textContent = '×';
+    x.onclick = () => {
+      const k = ekey(e);
+      const ai = state.curAdded.findIndex(a => ekey(a) === k);
+      if (ai >= 0) state.curAdded.splice(ai, 1); else state.curRemoved.add(k);
+      renderEntries(); syncReturn();
     };
-
-    for (let i = 0; i < n; i++) {
-
-        if (!best[i]) continue;
-
-        for (let j = i + minLength; j <= n; j++) {
-
-            const candidate = lower.substring(i, j);
-
-            if (!isWord(candidate)) {
-                continue;
-            }
-
-            /*
-            Favor longer words.
-
-            Longer known words are generally more
-            meaningful than many tiny words.
-            */
-
-            let score = candidate.length * candidate.length;
-
-            /*
-            Slight bonus for common short words.
-            */
-
-            if (
-                candidate === "a" ||
-                candidate === "i" ||
-                candidate === "an" ||
-                candidate === "to" ||
-                candidate === "of" ||
-                candidate === "in" ||
-                candidate === "on" ||
-                candidate === "is" ||
-                candidate === "it"
-            ) {
-                score += 3;
-            }
-
-            const totalScore = best[i].score + score;
-
-            if (
-                !best[j] ||
-                totalScore > best[j].score
-            ) {
-                best[j] = {
-                    score: totalScore,
-                    parts: [
-                        ...best[i].parts,
-                        candidate
-                    ]
-                };
-            }
-        }
-    }
-
-    if (!best[n] || best[n].parts.length <= 1) {
-        return original;
-    }
-
-    /*
-    Only modify the word if the segmentation
-    actually produces multiple words.
-    */
-
-    let result = best[n].parts.join(" ");
-
-    /*
-    Restore capitalization from the original text.
-    */
-
-    if (/^[A-Z]/.test(original)) {
-        result =
-            result.charAt(0).toUpperCase() +
-            result.slice(1);
-    }
-
-    return result;
+    r.append(x);
+    el.append(r);
+  }
 }
-
-
-/*
-=========================================================
-    PROCESS A SINGLE TOKEN
-=========================================================
-*/
-
-function processToken(token, minLength) {
-
-    /*
-    Don't process numbers.
-    */
-
-    if (/^\d+$/.test(token)) {
-        return {
-            text: token,
-            changed: false
-        };
-    }
-
-    /*
-    Don't process very short tokens.
-    */
-
-    if (token.length < minLength * 2) {
-        return {
-            text: token,
-            changed: false
-        };
-    }
-
-    /*
-    Strip punctuation temporarily.
-    */
-
-    const match = token.match(/^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/);
-
-    if (!match) {
-        return {
-            text: token,
-            changed: false
-        };
-    }
-
-    const prefix = match[1];
-    const word = match[2];
-    const suffix = match[3];
-
-    const result = segmentWord(word, minLength);
-
-    if (result === word) {
-        return {
-            text: token,
-            changed: false
-        };
-    }
-
-    return {
-        text: prefix + result + suffix,
-        changed: true,
-        original: token,
-        replacement: prefix + result + suffix
+function renderCodes(){
+  const out = currentCodes();
+  $('code-count').textContent = out.length;
+  const el = $('code-list');
+  el.innerHTML = '';
+  if (!out.length){
+    el.innerHTML = '<div class="empty">No class codes recognized yet.</div>';
+    return;
+  }
+  for (const c of out){
+    const r = document.createElement('div'); r.className = 'row';
+    const b = document.createElement('span'); b.className = 'badge'; b.textContent = c; r.append(b);
+    const x = document.createElement('button'); x.className = 'rm'; x.title = 'Remove this code'; x.textContent = '×';
+    x.onclick = () => {
+      const ai = state.codeAdded.indexOf(c);
+      if (ai >= 0) state.codeAdded.splice(ai, 1); else state.codeRemoved.add(c);
+      renderCodes(); syncReturn();
     };
+    r.append(x);
+    el.append(r);
+  }
+}
+function syncReturn(){
+  $('btn-return').disabled = currentCodes().length === 0;
+}
+function addEntry(){
+  const v = $('cur-add').value.trim();
+  if (!v) return;
+  let code = null, name = v;
+  const mm = v.match(/^([A-Za-z]{3,5})[ \t\-]?(\d{3,4}[A-Za-z]?)(?:\s+([\s\S]+))?$/);
+  if (mm){ code = normCode(mm[1], mm[2]); name = (mm[3] || '').trim(); }
+  state.curAdded.push({ code, name: name || '(no name)' });
+  $('cur-add').value = '';
+  renderEntries(); syncReturn();
+}
+function addCode(){
+  const v = $('code-add').value.trim();
+  if (!v) return;
+  const mm = v.match(/[A-Za-z]{3,5}[ \t\u00a0\-]?\d{3,4}[A-Za-z]?/);
+  if (!mm) return; // only accept code-shaped input
+  const letters = mm[0].match(/^[A-Za-z]+/)[0];
+  const num = mm[0].match(/(\d{3,4}[A-Za-z]?)$/)[1];
+  state.codeAdded.push(normCode(letters, num));
+  $('code-add').value = '';
+  renderCodes(); syncReturn();
 }
 
-
-/*
-=========================================================
-    PROCESS COMPLETE TEXT
-=========================================================
-*/
-
-function processText() {
-
-    const input = document.getElementById("inputText").value;
-
-    const minLength =
-        parseInt(
-            document.getElementById("minWordLength").value
-        ) || 2;
-
-    if (!input.trim()) {
-        document.getElementById("outputText").value = "";
-        document.getElementById("changeCount").textContent = "0";
-        document.getElementById("wordCount").textContent = "0";
-        document.getElementById("changesList").innerHTML =
-            "No changes detected.";
-        return;
-    }
-
-    /*
-    Split while preserving whitespace.
-    */
-
-    const tokens = input.split(/(\s+)/);
-
-    let changes = [];
-    let wordCount = 0;
-
-    const output = tokens.map(token => {
-
-        if (/^\s+$/.test(token)) {
-            return token;
-        }
-
-        wordCount++;
-
-        const result =
-            processToken(token, minLength);
-
-        if (result.changed) {
-            changes.push({
-                original: result.original,
-                replacement: result.replacement
-            });
-        }
-
-        return result.text;
-
-    }).join("");
-
-    document.getElementById("outputText").value = output;
-
-    document.getElementById("changeCount").textContent =
-        changes.length;
-
-    document.getElementById("wordCount").textContent =
-        wordCount;
-
-    displayChanges(changes);
+function doReturn(){
+  const entries = currentEntries();
+  const nameMap = new Map();
+  for (const e of entries) if (e.code) nameMap.set(e.code, e.name);
+  const codes = currentCodes();
+  $('result').hidden = false;
+  const el = $('result-list');
+  el.innerHTML = '';
+  let found = 0;
+  codes.forEach((c, i) => {
+    const name = nameMap.get(c);
+    if (name) found++;
+    const r = document.createElement('div');
+    r.className = 'row ' + (name ? 'found' : 'missing');
+    const idx = document.createElement('span'); idx.className = 'idx'; idx.textContent = i + 1; r.append(idx);
+    const n = document.createElement('span'); n.className = 'name';
+    n.textContent = name ? name : 'no name found in curriculum'; r.append(n);
+    const b = document.createElement('span'); b.className = 'badge'; b.textContent = c; r.append(b);
+    el.append(r);
+  });
+  const miss = codes.length - found;
+  $('sum').innerHTML = codes.length
+    ? 'Names returned: <b>' + found + '</b> of <b>' + codes.length + '</b>' +
+      (miss ? ' — <b class="miss">' + miss + '</b> not found' : '')
+    : '<b>0</b> codes to resolve';
+  $('copy').disabled = !codes.length;
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function flash(btn, msg){
+  const old = btn.textContent;
+  btn.textContent = msg;
+  setTimeout(() => { btn.textContent = old; }, 1200);
+}
+function copyResult(){
+  const lines = [...document.querySelectorAll('#result-list .row')].map(r => {
+    const code = r.querySelector('.badge').textContent;
+    const name = r.querySelector('.name').textContent;
+    return name === 'no name found in curriculum'
+      ? code + ' — (not found in curriculum)'
+      : name + ' (' + code + ')';
+  });
+  const text = lines.join('\n');
+  const done = () => flash($('copy'), 'Copied!');
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.append(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) {}
+  ta.remove();
 }
 
+$('cur').addEventListener('input', () => { renderEntries(); syncReturn(); });
+$('codes').addEventListener('input', () => { renderCodes(); syncReturn(); });
+$('cur-add-btn').onclick = addEntry;
+$('code-add-btn').onclick = addCode;
+$('cur-add').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addEntry(); } });
+$('code-add').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addCode(); } });
+$('btn-return').onclick = doReturn;
+$('copy').onclick = copyResult;
 
-/*
-=========================================================
-    DISPLAY CHANGES
-=========================================================
-*/
+const EXAMPLE_CUR = `Fall 2026 — Core Curriculum Requirements
 
-function displayChanges(changes) {
+All students must complete the following classes. Substitutions require advisor approval.
+Registration opens August 15.
 
-    const container =
-        document.getElementById("changesList");
+1. RHET 1302 Professional andd Techincal Communication
+2. ENGL 1301 Composition I
+3. ENGL 2301 Composition II
+4. MATH 1316 Precalculus
+5. MATH 2413 Calculus III (4 credit hours)
+6. BIO 1407 Principles of Biology
+7. BIO 2311 General Biology I with Lab
+8. CHEM 1411 General Chemistry I
+9. CHEM 1412 General Chemistry II
+10. PHYS 2325 College Physics I
+11. CSC 1311 Introduction to Programming
+12. CSC 3320 Data Structures
+13. HIST 1301 U.S. History to 1877
+14. HIST 1302 U.S. History Since 1877
+15. PSYC 2301 Introduction to Psychology
+16. ACCT 2301 Principles of Financial Accounting
+17. SPAN 1311 Elementary Spanish I
+18. SPAN 2311 Intermediate Spanish I
 
-    if (changes.length === 0) {
-        container.innerHTML =
-            "No packed words detected.";
-        return;
-    }
+Office hours: Monday through Thursday, 2-4 pm. See the registrar for the full catalog.`;
+const EXAMPLE_CODES = `MATH 2413
+CHEM 1412
+SPAN 2311
+ENGL 1301
+BIO 2311
+CSC 1311
+MISC 9999`;
 
-    container.innerHTML = "";
+$('btn-example').onclick = () => {
+  $('cur').value = EXAMPLE_CUR;
+  $('codes').value = EXAMPLE_CODES;
+  state.curRemoved.clear(); state.curAdded.length = 0;
+  state.codeRemoved.clear(); state.codeAdded.length = 0;
+  renderEntries(); renderCodes();
+};
 
-    changes.forEach(change => {
-
-        const div = document.createElement("div");
-
-        div.className = "change";
-
-        div.innerHTML =
-            `<span class="old">${escapeHTML(change.original)}</span>
-             →
-             <span class="new">${escapeHTML(change.replacement)}</span>`;
-
-        container.appendChild(div);
-    });
-}
-
-
-/*
-=========================================================
-    HTML ESCAPING
-=========================================================
-*/
-
-function escapeHTML(value) {
-
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
-
-
-/*
-=========================================================
-    COPY
-=========================================================
-*/
-
-async function copyOutput() {
-
-    const output =
-        document.getElementById("outputText").value;
-
-    if (!output) return;
-
-    try {
-
-        await navigator.clipboard.writeText(output);
-
-        const button =
-            event.target;
-
-        const original =
-            button.textContent;
-
-        button.textContent =
-            "Copied!";
-
-        setTimeout(() => {
-            button.textContent = original;
-        }, 1200);
-
-    } catch (error) {
-
-        alert(
-            "Unable to copy automatically. Select the text and copy it manually."
-        );
-    }
-}
-
-
-/*
-=========================================================
-    CLEAR
-=========================================================
-*/
-
-function clearAll() {
-
-    document.getElementById("inputText").value = "";
-    document.getElementById("outputText").value = "";
-
-    document.getElementById("changeCount").textContent = "0";
-    document.getElementById("wordCount").textContent = "0";
-
-    document.getElementById("changesList").innerHTML =
-        "No changes detected.";
-}
-
-
-/*
-=========================================================
-    EXAMPLE
-=========================================================
-*/
-
-function loadExample() {
-
-    document.getElementById("inputText").value =
-`Thisisatestofwordstogether.
-
-Thequickbrownfoxjumpsoverthelazydog.
-
-Thisexamplecontainsseveralpackedwords.
-
-Sometimeswordsgetaccidentallyjoinedwhen
-textiscopiedfromanotherapplication.`;
-
-    processText();
-}
-
+renderEntries();
+renderCodes();
+syncReturn();
 </script>
-
 </body>
 </html>
